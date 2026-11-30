@@ -61,6 +61,7 @@ check "worker-version.json"    /downloads/worker-version.json 200 "$NOCACHE" 'co
 check "missing .ps1 is 404"    /nope.ps1                      404 "$NOSTORE"
 check "missing .js is 404"     /js/nope.js                    404 "$NOSTORE"
 check "missing .zip is 404"    /downloads/nope.zip            404 "$NOSTORE"
+check "missing .sig is 404"    /downloads/nope.sig            404 "$NOSTORE"
 # An error must never inherit the 1-year immutable header of its /_framework/ path.
 check "missing framework file" /_framework/nope               404 "$NOSTORE" '!cache-control: .*immutable' '!server:'
 body_not_html "get-worker.ps1 is a script, not HTML" /get-worker.ps1

@@ -26,7 +26,8 @@ param(
     [string[]]$Runtimes = @("win-x64", "linux-x64"),
     [switch]$SelfContained,
     [string]$Title = "",
-    [string]$Message = ""
+    [string]$Message = "",
+    [string]$Commit = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -114,8 +115,9 @@ foreach ($rid in $Runtimes) {
     Copy-Item -Path $zipPath -Destination (Join-Path $webDownloadsDir "RemotePulse-Worker-$label.zip") -Force
     Copy-Item -Path $hashPath -Destination (Join-Path $webDownloadsDir "RemotePulse-Worker-$label.zip.sha256") -Force
 
-    $sizeMb = [Math]::Round((Get-Item $zipPath).Length / 1MB, 2)
-    $results += [pscustomobject]@{ Rid = $rid; Zip = "RemotePulse-Worker-$label.zip"; SizeMb = $sizeMb; Sha256 = $hash }
+    $sizeBytes = (Get-Item -LiteralPath $zipPath).Length
+    $sizeMb = [Math]::Round($sizeBytes / 1MB, 2)
+    $results += [pscustomobject]@{ Rid = $rid; Os = $label; Zip = "RemotePulse-Worker-$label.zip"; SizeBytes = $sizeBytes; SizeMb = $sizeMb; Sha256 = $hash }
 }
 
 Write-Host "`n==========================================" -ForegroundColor Cyan
@@ -124,17 +126,19 @@ foreach ($r in $results) {
     Write-Host ("  {0,-28} {1,6} MB  sha256={2}" -f $r.Zip, $r.SizeMb, $r.Sha256) -ForegroundColor Green
 }
 
-# 5. Generate and write modular worker-version.json metadata for portal
-Write-Host "`nGenerating modular worker-version.json metadata..." -ForegroundColor Green
+# 5. Generate worker-version.json (portal banner) and worker-release.json (signed update manifest)
+Write-Host "`nGenerating worker-version.json and worker-release.json..." -ForegroundColor Green
 $winHash = ($results | Where-Object { $_.Rid -eq "win-x64" }).Sha256
 $linuxHash = ($results | Where-Object { $_.Rid -eq "linux-x64" }).Sha256
+$issuedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 
 $announcementTitle = if ($Title) { $Title } else { "RemotePulse Worker v$workerVersion Released" }
 $announcementMsg = if ($Message) { $Message } else { "A new RemotePulse Worker version is available." }
 
 $versionData = [ordered]@{
     version = $workerVersion
-    releasedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+    releasedAt = $issuedAt
     title = $announcementTitle
     message = $announcementMsg
     link = "#install"
@@ -143,9 +147,42 @@ $versionData = [ordered]@{
 }
 
 $jsonStr = $versionData | ConvertTo-Json -Depth 4
-Set-Content -Path (Join-Path $distDir "worker-version.json") -Value $jsonStr -Encoding UTF8
-Set-Content -Path (Join-Path $webDownloadsDir "worker-version.json") -Value $jsonStr -Encoding UTF8
+[System.IO.File]::WriteAllText((Join-Path $distDir "worker-version.json"), "$jsonStr`n", $utf8NoBom)
+[System.IO.File]::WriteAllText((Join-Path $webDownloadsDir "worker-version.json"), "$jsonStr`n", $utf8NoBom)
 Write-Host "  worker-version.json generated for v$workerVersion" -ForegroundColor Green
+
+$commitSha = $Commit.Trim().ToLowerInvariant()
+if (-not $commitSha) {
+    $gitHead = (git -C $repoRoot rev-parse HEAD 2>$null)
+    if ($LASTEXITCODE -eq 0 -and $gitHead) { $commitSha = $gitHead.Trim().ToLowerInvariant() }
+}
+if ($commitSha -notmatch '^[0-9a-f]{40}$') {
+    throw "Could not determine a 40-char git commit SHA for worker-release.json (got '$commitSha'). Pass -Commit <sha>."
+}
+
+$releaseData = [ordered]@{
+    v = 1
+    product = "remotepulse-worker"
+    version = $workerVersion
+    tag = "worker-v$workerVersion"
+    commit = $commitSha
+    issuedAt = $issuedAt
+    artifacts = @(
+        foreach ($r in $results) {
+            [ordered]@{
+                os = $r.Os
+                file = $r.Zip
+                size = [long]$r.SizeBytes
+                sha256 = $r.Sha256
+            }
+        }
+    )
+}
+
+$releaseJsonStr = $releaseData | ConvertTo-Json -Depth 5
+[System.IO.File]::WriteAllText((Join-Path $distDir "worker-release.json"), "$releaseJsonStr`n", $utf8NoBom)
+[System.IO.File]::WriteAllText((Join-Path $webDownloadsDir "worker-release.json"), "$releaseJsonStr`n", $utf8NoBom)
+Write-Host "  worker-release.json generated for v$workerVersion (commit $commitSha)" -ForegroundColor Green
 
 Write-Host "Staged in: dist/ and $webDownloadsDir" -ForegroundColor DarkGray
 Write-Host "==========================================" -ForegroundColor Cyan
