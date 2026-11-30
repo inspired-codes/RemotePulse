@@ -95,4 +95,74 @@ public class WorkerSelfUpdateScriptTests
         Assert.False(result.Success);
         Assert.Contains("must be sent with ExecutionMode RunWithHighestLocalPrivileges", result.CombinedOutput);
     }
+
+    [Fact]
+    public void Script_UsesOnPcVersionCheck_RequiresSignedVerificationFrom210_AndDropsLegacyPins()
+    {
+        string outer = File.ReadAllText(ScriptPath);
+        ScriptBlockAst ast = Parser.ParseFile(ScriptPath, out _, out ParseError[] errors);
+        Assert.Empty(errors);
+
+        string runner = ast.FindAll(node => node is StringConstantExpressionAst { StringConstantType: StringConstantType.SingleQuotedHereString }, true)
+            .Cast<StringConstantExpressionAst>()
+            .Single()
+            .Value;
+
+        // Unused compiled-in SHA pins and blind fallback were removed per Track C spec.
+        Assert.DoesNotContain("ExpectedWindowsSha256", outer);
+        Assert.DoesNotContain("ExpectedLinuxSha256", outer);
+        Assert.DoesNotContain("updating without a version check", outer);
+
+        // Signed verification boundary: >= 2.1.0 checked on disk, --verify-release invoked with JSON + local hash check.
+        Assert.Contains("[version]\"2.1.0\"", outer);
+        Assert.Contains("worker-release.json", outer);
+        Assert.Contains("[version]\"2.1.0\"", runner);
+        Assert.Contains("--verify-release", runner);
+        Assert.Contains("worker-release.json.sig", runner);
+        Assert.Contains("worker-release.json.sig2", runner);
+        Assert.Contains("Assert-AdminOwnedNonLink", runner);
+        Assert.Contains("$verdict.ok -ne $true", runner);
+        Assert.Contains("Get-FileHash", runner);
+    }
+
+    [Fact]
+    public void GetWorkerScript_ParsesCleanly_AndIntegratesInstalledVerifier()
+    {
+        string getWorkerPath = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..", "..",
+            "src", "Applications", "inspired.codes.RemotePulse.App", "wwwroot", "get-worker.ps1"));
+        Assert.True(File.Exists(getWorkerPath), $"Expected get-worker.ps1 at {getWorkerPath}");
+
+        Parser.ParseFile(getWorkerPath, out _, out ParseError[] errors);
+        Assert.Empty(errors);
+
+        string text = File.ReadAllText(getWorkerPath);
+        Assert.Contains("--verify-release", text);
+        Assert.Contains("worker-release.json.sig", text);
+        Assert.Contains("[version]\"2.1.0\"", text);
+        Assert.Contains("$verdict.ok -ne $true", text);
+    }
+
+    [Fact]
+    public async Task CallerVerdictCheck_RefusesSimulatedOldWorkerExitZero()
+    {
+        // Spec §4.4 / §9: a pre-2.1.0 Worker prints "Unknown argument: --verify-release" and exits 0.
+        // The caller's JSON verdict check MUST fail closed on that output even with exit code 0.
+        string checkSnippet = """
+            $vExit = 0
+            $vOutText = "Unknown argument: --verify-release"
+            $vLines = @($vOutText -split '\r?\n' | Where-Object { $_.Trim().Length -gt 0 })
+            if ($vExit -ne 0 -or $vLines.Count -ne 1) { throw "bad exit" }
+            $verdict = try { $vLines[0] | ConvertFrom-Json } catch { throw "Verifier output is not valid JSON" }
+            if ($verdict.ok -ne $true) { throw "rejected" }
+            "ACCEPTED"
+            """;
+
+        var engine = new PowerShellEngine("TEST-DEVICE");
+        PowerShellResult result = await engine.ExecuteScriptAsync(checkSnippet, ExecutionMode.RunAsCurrentUser);
+
+        Assert.False(result.Success);
+        Assert.DoesNotContain("ACCEPTED", result.Output);
+        Assert.Contains("not valid JSON", result.CombinedOutput);
+    }
 }

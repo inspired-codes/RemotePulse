@@ -23,7 +23,7 @@ public static class PinnedReleaseKeys
     [
         PinnedReleaseKey.Parse(
             keyId: "test",
-            openSshPublicKeyLine: "sk-ecdsa-sha2-nistp256@openssh.com AAAAInNrLWVjZHNhLXNoYTItbmlzdHAyNTZAb3BlbnNzaC5jb20AAAAIbmlzdHAyNTYAAABBBHQkOXyBpJTOg+KsdskWDMbgfpI7ubCL2cW08L4lncPfdiS4i3R1VqDTDV3pfKCK6KigvYcrNZ0gn67dKmIwoJ8AAAAXc3NoOnJlbW90ZXB1bHNlLXJlbGVhc2U= placeholder-test-only",
+            openSshPublicKeyLine: "sk-ecdsa-sha2-nistp256@openssh.com AAAAInNrLWVjZHNhLXNoYTItbmlzdHAyNTZAb3BlbnNzaC5jb20AAAAIbmlzdHAyNTYAAABBBMW2f1kIalhu0XD+1iDFs/aSGilllexRmih4LXkUmvpDmh28q1XCCSypJmL+QXZ+XQaDqQdy9CQv0+96jQhQ6rkAAAAXc3NoOnJlbW90ZXB1bHNlLXJlbGVhc2U= placeholder-test-only",
             isPlaceholderTestKey: true)
     ];
 }

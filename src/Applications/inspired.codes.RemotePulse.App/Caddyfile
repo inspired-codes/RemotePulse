@@ -53,7 +53,7 @@
         header @shell Cache-Control no-store
 
         # Types the extension table gets wrong or doesn't know.
-        @text path *.ps1 *.sha256
+        @text path *.ps1 *.sha256 *.sig *.sig2
         header @text Content-Type "text/plain; charset=utf-8"
         @zip path *.zip
         header @zip Content-Type application/zip
