@@ -61,3 +61,9 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+
+###############################################################################
+# Signed test vectors: a signature covers exact bytes, so no line-ending conversion
+# (Windows checkouts would otherwise turn LF into CRLF and break every valid vector).
+###############################################################################
+tests/inspired.codes.RemotePulse.Worker.Tests/Vectors/** -text
