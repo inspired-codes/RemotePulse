@@ -44,6 +44,12 @@ sign_plain unpinned "$NS"  plain-bad-unpinned-key.sig
 
 (cd "$HERE" && dotnet run SkVectors.cs -- "$M" "$OUT")
 
+# Real-token vector: signed on the release token (Nitrokey 3A Mini) during the feasibility
+# test, with a throwaway non-resident key (application ssh:remotepulse-release-test).
+# It can't be regenerated, so it lives in real-token/ and is copied in unchanged.
+cp "$HERE/real-token/real-token.pub" "$HERE/real-token/real-token.sig" "$HERE/real-token/real-token-manifest.json" "$OUT/"
+sed 's/0\.0\.1/0.0.2/g' "$OUT/real-token-manifest.json" > "$OUT/real-token-manifest-tampered.json"
+
 # Structural negatives built from valid files.
 cat "$OUT/plain-valid.sig" "$OUT/sk-valid-up-uv.sig" > "$OUT/bad-two-blocks.sig"
 { cat "$OUT/plain-valid.sig"; echo "trailing"; } > "$OUT/bad-trailing-text.sig"
@@ -53,6 +59,7 @@ sed 's/2\.1\.0/2.1.1/g' "$M" > "$OUT/worker-release-tampered.json"
 # so "ssh-keygen" below records what OpenSSH says, and "worker" what our verifier must say.
 echo "plain $(cut -d' ' -f1,2 "$OUT/plain.pub")" > "$WORK/allowed-plain"
 echo "sk $(cut -d' ' -f1,2 "$OUT/sk.pub")"       > "$WORK/allowed-sk"
+echo "real-token $(cut -d' ' -f1,2 "$OUT/real-token.pub")" > "$WORK/allowed-real-token"
 check() { # <file> <principal> <sig> <message>
     if ssh-keygen -Y verify -f "$WORK/allowed-$2" -I "$2" -n "$NS" -s "$OUT/$3" < "$OUT/$4" >/dev/null 2>&1; then echo ok; else echo reject; fi
 }

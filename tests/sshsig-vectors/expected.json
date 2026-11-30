@@ -17,5 +17,8 @@
     { "sig": "sk-bad-nonminimal-mpint.sig",  "pin": "sk",    "message": "worker-release.json",          "sshKeygen": "ok",     "worker": "reject", "why": "policy: r has a redundant leading zero byte" },
     { "sig": "sk-bad-wrong-message.sig",     "pin": "sk",    "message": "worker-release.json",          "sshKeygen": "reject", "worker": "reject", "why": "signature over other bytes" },
     { "sig": "bad-two-blocks.sig",           "pin": "plain", "message": "worker-release.json",          "sshKeygen": "ok",     "worker": "reject", "why": "policy: exactly one armored block per file" },
+    { "sig": "real-token.sig",               "pin": "real-token", "message": "real-token-manifest.json",          "sshKeygen": "ok",     "worker": "ok",     "why": "REAL Nitrokey 3A Mini signature (PIN + touch), throwaway key" },
+    { "sig": "real-token.sig",               "pin": "real-token", "message": "real-token-manifest-tampered.json", "sshKeygen": "reject", "worker": "reject", "why": "real-token signature, manifest changed" },
+    { "sig": "sk-valid-up-uv.sig",           "pin": "real-token", "message": "worker-release.json",               "sshKeygen": "reject", "worker": "reject", "why": "valid signature, but not by the real-token key" },
     { "sig": "bad-trailing-text.sig",        "pin": "plain", "message": "worker-release.json",          "sshKeygen": "ok",     "worker": "reject", "why": "policy: nothing after the END line" }
   ] }

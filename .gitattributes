@@ -67,3 +67,4 @@
 # (Windows checkouts would otherwise turn LF into CRLF and break every valid vector).
 ###############################################################################
 tests/inspired.codes.RemotePulse.Worker.Tests/Vectors/** -text
+tests/sshsig-vectors/real-token/** -text
