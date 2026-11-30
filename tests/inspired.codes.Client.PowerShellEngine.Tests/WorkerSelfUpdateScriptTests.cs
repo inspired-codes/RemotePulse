@@ -165,4 +165,58 @@ public class WorkerSelfUpdateScriptTests
         Assert.DoesNotContain("ACCEPTED", result.Output);
         Assert.Contains("not valid JSON", result.CombinedOutput);
     }
+
+    [Fact]
+    public void ShippedPowerShellScripts_NeverUseControlFlowKeywordsAsBareCommandNames()
+    {
+        // Catches the PowerShell footgun `Join-Path $x (if (...) { ... })` where (...) parses
+        // `if` as a CommandAst rather than a subexpression `$(if ...)`, passing AST parse but
+        // throwing CommandNotFoundException at runtime.
+        string[] keywords = ["if", "elseif", "else", "foreach", "for", "while", "do", "switch", "try", "trap"];
+        string repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+
+        string[] scriptPaths =
+        [
+            Path.Combine(repoRoot, "src", "Applications", "inspired.codes.RemotePulse.App", "Scripts", "Update-RemotePulseWorker.ps1"),
+            Path.Combine(repoRoot, "src", "Applications", "inspired.codes.RemotePulse.App", "wwwroot", "get-worker.ps1"),
+            Path.Combine(repoRoot, "src", "Applications", "inspired.codes.RemotePulse.Worker", "distribution", "Installer.ps1"),
+            Path.Combine(repoRoot, "src", "Applications", "inspired.codes.RemotePulse.Worker", "distribution", "Uninstaller.ps1"),
+            Path.Combine(repoRoot, "deploy", "Package-WorkerRelease.ps1")
+        ];
+
+        var violations = new System.Collections.Generic.List<string>();
+
+        void CheckAst(string label, ScriptBlockAst ast)
+        {
+            foreach (CommandAst cmd in ast.FindAll(n => n is CommandAst, true).Cast<CommandAst>())
+            {
+                string? name = cmd.GetCommandName();
+                if (name is not null && keywords.Contains(name, StringComparer.OrdinalIgnoreCase))
+                {
+                    violations.Add($"{label}:{cmd.Extent.StartLineNumber}: '{name}' parsed as command in `{cmd.Extent.Text}`");
+                }
+            }
+        }
+
+        foreach (string path in scriptPaths)
+        {
+            Assert.True(File.Exists(path), $"Expected script at {path}");
+            ScriptBlockAst ast = Parser.ParseFile(path, out _, out ParseError[] errors);
+            Assert.Empty(errors);
+            CheckAst(Path.GetRelativePath(repoRoot, path), ast);
+
+            if (path.EndsWith("Update-RemotePulseWorker.ps1", StringComparison.Ordinal))
+            {
+                string runner = ast.FindAll(n => n is StringConstantExpressionAst { StringConstantType: StringConstantType.SingleQuotedHereString }, true)
+                    .Cast<StringConstantExpressionAst>()
+                    .Single()
+                    .Value;
+                ScriptBlockAst runnerAst = Parser.ParseInput(runner, out _, out ParseError[] runnerErrors);
+                Assert.Empty(runnerErrors);
+                CheckAst("Invoke-SelfUpdate.ps1 (runner here-string)", runnerAst);
+            }
+        }
+
+        Assert.Empty(violations);
+    }
 }

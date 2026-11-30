@@ -35,7 +35,7 @@ if (-not $onWindows -and $IsMacOS) {
 $osLabel = if ($onWindows) { "windows-x64" } else { "linux-x64" }
 $installedTargetDir = if ($onWindows) { Join-Path $env:ProgramFiles "RemotePulse\Worker" } else { "/opt/remotepulse/worker" }
 $installedDll = Join-Path $installedTargetDir "RemotePulse.Worker.dll"
-$installedBin = Join-Path $installedTargetDir (if ($onWindows) { "RemotePulse.Worker.exe" } else { "RemotePulse.Worker" })
+$installedBin = Join-Path $installedTargetDir $(if ($onWindows) { "RemotePulse.Worker.exe" } else { "RemotePulse.Worker" })
 
 # --- Detect whether an installed Worker >= 2.1.0 can verify a signed release ----
 $useInstalledVerifier = $false
