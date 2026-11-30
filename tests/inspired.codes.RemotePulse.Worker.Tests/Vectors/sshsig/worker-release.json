@@ -1,0 +1,9 @@
+{ "v": 1,
+  "product": "remotepulse-worker",
+  "version": "2.1.0",
+  "tag": "worker-v2.1.0",
+  "commit": "0123456789abcdef0123456789abcdef01234567",
+  "issuedAt": "2026-12-01T12:00:00Z",
+  "artifacts": [
+    { "os": "windows-x64", "file": "RemotePulse-Worker-windows-x64.zip", "size": 1024, "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+    { "os": "linux-x64",   "file": "RemotePulse-Worker-linux-x64.zip",   "size": 2048, "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" } ] }

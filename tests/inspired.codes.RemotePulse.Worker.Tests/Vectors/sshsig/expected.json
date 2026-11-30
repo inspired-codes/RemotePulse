@@ -1,0 +1,21 @@
+{ "namespace": "remotepulse-release@inspired.codes",
+  "note": "pin = which .pub file the verifier pins (plain.pub or sk.pub). worker = what the Worker's verifier must return. sshKeygen = what stock 'ssh-keygen -Y verify' returns (it checks neither FIDO flags nor our hash/mpint policy).",
+  "vectors": [
+    { "sig": "plain-valid.sig",              "pin": "plain", "message": "worker-release.json",          "sshKeygen": "ok",     "worker": "ok",     "why": "software P-256 key, sha512" },
+    { "sig": "plain-valid.sig",              "pin": "plain", "message": "worker-release-tampered.json", "sshKeygen": "reject", "worker": "reject", "why": "manifest changed after signing" },
+    { "sig": "plain-bad-namespace.sig",      "pin": "plain", "message": "worker-release.json",          "sshKeygen": "reject", "worker": "reject", "why": "namespace 'file'" },
+    { "sig": "plain-bad-hash-sha256.sig",    "pin": "plain", "message": "worker-release.json",          "sshKeygen": "ok",     "worker": "reject", "why": "policy: sha512 only" },
+    { "sig": "plain-bad-unpinned-key.sig",   "pin": "plain", "message": "worker-release.json",          "sshKeygen": "reject", "worker": "reject", "why": "key not pinned" },
+    { "sig": "sk-valid-up-uv.sig",           "pin": "sk",    "message": "worker-release.json",          "sshKeygen": "ok",     "worker": "ok",     "why": "flags 0x05 (user present + verified)" },
+    { "sig": "sk-valid-up-uv.sig",           "pin": "sk",    "message": "worker-release-tampered.json", "sshKeygen": "reject", "worker": "reject", "why": "manifest changed after signing" },
+    { "sig": "sk-valid-up-uv.sig",           "pin": "plain", "message": "worker-release.json",          "sshKeygen": "reject", "worker": "reject", "why": "valid signature, but not by the pinned key" },
+    { "sig": "sk-bad-no-uv.sig",             "pin": "sk",    "message": "worker-release.json",          "sshKeygen": "ok",     "worker": "reject", "why": "flags 0x01: no user verification (PIN)" },
+    { "sig": "sk-bad-no-up.sig",             "pin": "sk",    "message": "worker-release.json",          "sshKeygen": "ok",     "worker": "reject", "why": "flags 0x04: no user presence (touch)" },
+    { "sig": "sk-bad-namespace.sig",         "pin": "sk",    "message": "worker-release.json",          "sshKeygen": "reject", "worker": "reject", "why": "namespace 'file'" },
+    { "sig": "sk-bad-hash-sha256.sig",       "pin": "sk",    "message": "worker-release.json",          "sshKeygen": "ok",     "worker": "reject", "why": "policy: sha512 only" },
+    { "sig": "sk-bad-other-application.sig", "pin": "sk",    "message": "worker-release.json",          "sshKeygen": "reject", "worker": "reject", "why": "same point Q, application 'ssh:other'" },
+    { "sig": "sk-bad-nonminimal-mpint.sig",  "pin": "sk",    "message": "worker-release.json",          "sshKeygen": "ok",     "worker": "reject", "why": "policy: r has a redundant leading zero byte" },
+    { "sig": "sk-bad-wrong-message.sig",     "pin": "sk",    "message": "worker-release.json",          "sshKeygen": "reject", "worker": "reject", "why": "signature over other bytes" },
+    { "sig": "bad-two-blocks.sig",           "pin": "plain", "message": "worker-release.json",          "sshKeygen": "ok",     "worker": "reject", "why": "policy: exactly one armored block per file" },
+    { "sig": "bad-trailing-text.sig",        "pin": "plain", "message": "worker-release.json",          "sshKeygen": "ok",     "worker": "reject", "why": "policy: nothing after the END line" }
+  ] }
