@@ -22,4 +22,8 @@
     <ProjectReference Include="..\..\src\Applications\inspired.codes.RemotePulse.Worker\inspired.codes.RemotePulse.Worker.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Vectors\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

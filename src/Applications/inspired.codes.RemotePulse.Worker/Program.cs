@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using InspiredCodes.Client.PowerShellEngine;
 using InspiredCodes.RemotePulse.Shared.Cryptography;
+using InspiredCodes.RemotePulse.Worker.Updates;
 
 namespace InspiredCodes.RemotePulse.Worker;
 
@@ -19,7 +20,7 @@ public static class Program
     /// Processes CLI flags if present, otherwise boots the Windows Service host.
     /// </summary>
     /// <param name="args">Command-line arguments.</param>
-    public static async Task Main(string[] args)
+    public static async Task<int> Main(string[] args)
     {
         if (args.Length > 0 && args[0] != "--run-as-service")
         {
@@ -28,25 +29,30 @@ public static class Program
             {
                 case "--install":
                     InstallService();
-                    break;
+                    return 0;
                 case "--uninstall":
                     UninstallService();
-                    break;
+                    return 0;
                 case "--start":
                     StartService();
-                    break;
+                    return 0;
                 case "--stop":
                     StopService();
-                    break;
+                    return 0;
                 case "--configure":
                     ConfigureInteractive();
-                    break;
+                    return 0;
+                case "--verify-release":
+                    return VerifyReleaseCommand.Run(
+                        args[1..],
+                        PollingWorker.WorkerVersion,
+                        PinnedReleaseKeys.Keys,
+                        Console.Out);
                 default:
-                    Console.WriteLine($"Unknown argument: {args[0]}");
-                    Console.WriteLine("Available arguments: --install, --uninstall, --start, --stop, --configure");
-                    break;
+                    Console.Error.WriteLine($"Unknown argument: {args[0]}");
+                    Console.Error.WriteLine("Available arguments: --install, --uninstall, --start, --stop, --configure, --verify-release");
+                    return 2;
             }
-            return;
         }
 
         HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
@@ -164,7 +170,8 @@ public static class Program
         });
 
         IHost host = builder.Build();
-        host.Run();
+        await host.RunAsync();
+        return 0;
     }
 
     private static int RunProcess(string filename, string arguments)
