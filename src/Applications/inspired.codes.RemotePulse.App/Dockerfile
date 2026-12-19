@@ -18,7 +18,7 @@ COPY src/Applications/inspired.codes.RemotePulse.App/Caddyfile /etc/caddy/Caddyf
 # capabilities and set no-new-privileges. The official binary ships with cap_net_bind_service as a
 # file capability, which the kernel refuses to exec once the capability is dropped; port 8080
 # doesn't need it. The edge proxy reaches this as web:8080.
-RUN apk add --no-cache libcap-setcap && setcap -r /usr/bin/caddy && apk del libcap-setcap
+RUN apk upgrade --no-cache && apk add --no-cache libcap-setcap && setcap -r /usr/bin/caddy && apk del libcap-setcap
 USER 65532:65532
 EXPOSE 8080
 CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]

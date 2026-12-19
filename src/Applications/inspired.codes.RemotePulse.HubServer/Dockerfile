@@ -11,6 +11,7 @@ RUN dotnet publish src/Applications/inspired.codes.RemotePulse.HubServer/inspire
 
 # Runtime Stage
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS final
+RUN apk upgrade --no-cache
 WORKDIR /app
 COPY --from=build /app .
 EXPOSE 8080
