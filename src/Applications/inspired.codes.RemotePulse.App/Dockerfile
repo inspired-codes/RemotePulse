@@ -1,3 +1,7 @@
+# Base image of the static-serving stage. Deploy scripts may pass a locally rebuilt Caddy
+# (newer Go toolchain) with --build-arg CADDY_IMAGE=...; the default is the official image.
+ARG CADDY_IMAGE=caddy:2-alpine
+
 FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
 WORKDIR /src
 
@@ -10,7 +14,7 @@ COPY src/ src/
 WORKDIR "/src/src/Applications/inspired.codes.RemotePulse.App"
 RUN dotnet publish "inspired.codes.RemotePulse.App.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
-FROM caddy:2-alpine AS final
+FROM ${CADDY_IMAGE} AS final
 COPY --from=build /app/publish/wwwroot /srv
 COPY src/Applications/inspired.codes.RemotePulse.App/Caddyfile /etc/caddy/Caddyfile
 
