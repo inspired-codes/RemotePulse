@@ -176,16 +176,27 @@ public sealed class ReleaseVerificationTests : IDisposable
         Assert.False(SshSigVerifier.Verify(manifest, badNs, [signer.PinnedKey]).IsValid);
     }
 
+    /// <summary>
+    /// Changing a pinned key by accident would lock every installed Worker out of later updates,
+    /// so the exact fingerprints (as shown by <c>ssh-keygen -l</c>) are fixed here. Change them only
+    /// for a planned key rotation, or in a self-built Worker that pins its own keys.
+    /// </summary>
     [Fact]
-    public void PinnedReleaseKeys_BuiltInKeysParseCleanly()
+    public void PinnedReleaseKeys_AreExactlyTheReleaseKeys()
     {
-        Assert.NotEmpty(PinnedReleaseKeys.Keys);
-        foreach (PinnedReleaseKey k in PinnedReleaseKeys.Keys)
-        {
-            Assert.False(string.IsNullOrWhiteSpace(k.KeyId));
-            Assert.Equal(32, k.Qx.Length);
-            Assert.Equal(32, k.Qy.Length);
-        }
+        (string, string, string?, string)[] actual = PinnedReleaseKeys.Keys
+            .Select(k => (k.KeyId, k.KeyType, k.Application,
+                "SHA256:" + Convert.ToBase64String(SHA256.HashData(k.PublicKeyBlob)).TrimEnd('=')))
+            .ToArray();
+
+        Assert.Equal(
+        [
+            ("primary", PinnedReleaseKey.SkEcdsaP256KeyType, "ssh:remotepulse-release",
+                "SHA256:CR/SCV76pLlVDgHXpGUPCvY+74Zl94QYAn2MW4FoqIg"),
+            ("backup", PinnedReleaseKey.PlainEcdsaP256KeyType, null,
+                "SHA256:OP4BdxKNKN8BTR+XmmKTxGIfn3fW3NBGpg8XNVwcjmQ"),
+        ], actual);
+        Assert.DoesNotContain(PinnedReleaseKeys.Keys, k => k.IsPlaceholderTestKey);
     }
 
     // -------------------------------------------------------------------------
