@@ -189,7 +189,7 @@
         <article class="resource-card" id="security">
           <div class="resource-card-header">
             <h3 class="resource-card-title">Cryptographic Matrix</h3>
-            <p class="resource-card-desc">End-to-end ECDSA P-256 verification, replay protection, and hardware-backed keys.</p>
+            <p class="resource-card-desc">End-to-end ECDSA P-256 verification, replay protection, and non-extractable phone keys.</p>
           </div>
           <ul class="resource-list">
             <li class="resource-item">
@@ -268,7 +268,7 @@
         <div class="spotlight-header">
           <h2 class="spotlight-title">Ready to deploy across your LAN?</h2>
           <p class="spotlight-desc">
-            Run our non-interactive installer on your Windows and Linux nodes. The worker handles service registration, firewall negotiation, and secure credential storage automatically.
+            Run our non-interactive installer on your Windows and Linux nodes. The worker registers itself as a service, connects over outbound HTTPS only (no inbound ports), and keeps its key in a file protected by OS permissions.
           </p>
           <p style="font-size: 13.5px; font-weight: 700; color: var(--text-primary); margin-bottom: 0;">
             Install worker and connect your host in under 30 seconds:
